@@ -354,6 +354,10 @@ pub fn extract(
     let csr_path = file("csr");
     clear(base);
 
+    // Enable Big<T> file spill for large intermediate Vecs (takes=0 because
+    // output files don't exist yet on a fresh build).
+    let _on_disk = crate::big::beside(base, 0);
+
     // Suppress the engine's progress chatter when not wanted.
     let _silencer = StdoutSilencer::new(!progress);
 

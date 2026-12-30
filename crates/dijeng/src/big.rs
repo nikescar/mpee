@@ -61,8 +61,19 @@ pub struct Beside(());
 /// can't be used like this, or the disk hasn't room for them and the result.
 pub fn beside(map: &str, takes: u64) -> Beside {
     #[cfg(all(feature = "native", unix))]
-    if takes >= memory() / 2 && free(map).is_some_and(|free| free / 5 >= takes / 2) {
-        place::BESIDE.set(Some(map.into()));
+    {
+        let mem = memory();
+        // takes=0: output files don't exist yet (fresh build). Enable spill so
+        // Big can offload to disk as Vecs grow; skip the size-based disk guard
+        // since the size is unknown (file writes fail naturally if disk fills).
+        let disk_ok = if takes == 0 {
+            free(map).is_some()
+        } else {
+            takes >= mem / 2 && free(map).is_some_and(|f| f / 5 >= takes / 2)
+        };
+        if disk_ok {
+            place::BESIDE.set(Some(map.into()));
+        }
     }
     let _ = (map, takes);
     Beside(())

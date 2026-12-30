@@ -550,8 +550,8 @@ fn finalize_csr(
     let mut street_nodes: Vec<Vec<u32>> = Vec::new();
     // (u, v, duration_s, distance_m). The graph's `edge_w` will be duration;
     // the parallel `edge_dist` array is the metres returned alongside.
-    let mut edges: Vec<(u32, u32, f32, f32)> = Vec::with_capacity(2 * ways.len() * 4);
-    let mut local_only: Vec<bool> = Vec::with_capacity(edges.capacity());
+    let mut edges: Vec<(u32, u32, f32, f32)> = Vec::new();
+    let mut local_only: Vec<bool> = Vec::new();
     let signals: HashSet<i64> =
         obstacles.iter().filter(|(_, o)| *o == Obstacle::Signals).map(|(id, _)| *id).collect();
     let mut dropped = 0usize;
@@ -682,6 +682,8 @@ fn finalize_csr(
         .filter_map(|(id, _)| places.road(*id))
         .collect();
     let banned = banned_paths(&restrictions, &ways, &places);
+    let n_restrictions = restrictions.len();
+    drop((ways, places, restrictions, obstacles, signals, name_map));
     let n_roads = coords.len();
     st.left_hand = clockwise > counter;
     let delay = profile.turn_delay().map(|most| crate::turns::Delay { most, left_hand: st.left_hand, pos: &st.pos });
@@ -696,7 +698,7 @@ fn finalize_csr(
     println!(
         "[osm] rules: {:.2} s — {} turn restrictions, {} barriers, {} access-restricted edges (+{} nodes)",
         t.elapsed().as_secs_f64(),
-        restrictions.len(),
+        n_restrictions,
         barriers.len(),
         local_only.iter().filter(|&&l| l).count(),
         coords.len() - n_roads,
